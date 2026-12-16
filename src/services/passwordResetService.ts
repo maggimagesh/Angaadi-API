@@ -5,8 +5,8 @@ import prisma from '@/lib/prisma'
 const resend = new Resend(process.env.RESEND_API_KEY)
 
 // Sender must be on a domain verified in Resend; override in Vercel when it changes.
-const EMAIL_FROM = process.env.EMAIL_FROM || 'no-reply@angaadi.online'
-const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || 'support@angaadi.online'
+const EMAIL_FROM = process.env.EMAIL_FROM || 'no-reply@angaadi.dev'
+const SUPPORT_EMAIL = process.env.SUPPORT_EMAIL || 'support@angaadi.dev'
 
 // OTPs live 5 minutes; each wrong guess removes 1, so at most ~5 guesses per OTP.
 const FAILED_ATTEMPT_PENALTY_MS = 60 * 1000
