@@ -25,6 +25,19 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
       return res.status(201).json(serializeBigInt(cart))
     }
 
+    // Set a line to an exact quantity; quantity 0 removes it.
+    if (req.method === 'PUT') {
+      const { productId, quantity } = req.body || {}
+      if (typeof productId !== 'number') {
+        return res.status(400).json({ error: 'productId must be a number' })
+      }
+      if (typeof quantity !== 'number') {
+        return res.status(400).json({ error: 'quantity must be a number' })
+      }
+      const cart = await service.setQuantity(user.sub, productId, quantity)
+      return res.status(200).json(serializeBigInt(cart))
+    }
+
     if (req.method === 'DELETE') {
       const { productId } = req.body || {}
       if (typeof productId !== 'number') {
@@ -37,8 +50,15 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     return res.status(405).json({ error: 'Method not allowed' })
   } catch (error: any) {
     const message = error?.message || 'Internal server error'
-    const code = message === 'Product not found' || message === 'Invalid user id' || message === 'Cart item not found' ? 400 : 500
-    return res.status(code).json({ error: message })
+    const isClientError =
+      message === 'Product not found' ||
+      message === 'Invalid user id' ||
+      message === 'Cart item not found' ||
+      message.startsWith('Invalid') ||
+      message.startsWith('Quantity must') ||
+      message.startsWith('Only ') ||
+      message.endsWith('is out of stock')
+    return res.status(isClientError ? 400 : 500).json({ error: message })
   }
 }
 

@@ -68,6 +68,14 @@ export class ProductService {
     return products
   }
 
+  async getProductsByCategorySlug(slug: string) {
+    const category = await prisma.categories.findUnique({ where: { slug } })
+    if (!category) {
+      throw new Error('Category not found')
+    }
+    return this.getProductsByCategoryId(category.id)
+  }
+
   async getProductByCategoryAndProductId(categoryId: number, productId: number) {
     const product = await prisma.productsdata.findFirst({
       where: {

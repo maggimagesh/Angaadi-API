@@ -3,8 +3,6 @@ import { withAuth } from '@/middleware/auth'
 import { serializeBigInt } from '@/utils/serialize'
 import { OrderService } from '@/services/orderService'
 
-const MAX_DELIVERY_FEE = 1000
-
 async function handler(req: NextApiRequest, res: NextApiResponse) {
   const user = (req as any).user as { sub: string }
   const service = new OrderService()
@@ -16,23 +14,20 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     }
 
     if (req.method === 'POST') {
-      const { addressId, deliverySlot, paymentMethod, deliveryFee } = req.body || {}
+      // Any client-sent deliveryFee/total is ignored: amounts are recomputed
+      // server-side from the DB cart and the chosen slotId.
+      const { addressId, deliverySlot, slotId, paymentMethod } = req.body || {}
       if (typeof addressId !== 'string' && typeof addressId !== 'number') {
         return res.status(400).json({ error: 'addressId is required' })
       }
-      // The fee comes from the client's chosen delivery slot; reject values that
-      // would discount the order (negative) or aren't a real amount.
-      if (
-        deliveryFee !== undefined &&
-        (typeof deliveryFee !== 'number' || !Number.isFinite(deliveryFee) || deliveryFee < 0 || deliveryFee > MAX_DELIVERY_FEE)
-      ) {
-        return res.status(400).json({ error: 'Invalid delivery fee' })
+      if (slotId !== undefined && typeof slotId !== 'string') {
+        return res.status(400).json({ error: 'slotId must be a string' })
       }
       const order = await service.createOrder(user.sub, {
         addressId: String(addressId),
-        deliverySlot,
-        paymentMethod,
-        deliveryFee,
+        deliverySlot: typeof deliverySlot === 'string' ? deliverySlot : undefined,
+        slotId,
+        paymentMethod: typeof paymentMethod === 'string' ? paymentMethod : undefined,
       })
       return res.status(201).json(serializeBigInt({ order }))
     }
@@ -40,11 +35,14 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
     return res.status(405).json({ error: 'Method not allowed' })
   } catch (error: any) {
     const message = error?.message || 'Internal server error'
-    const code =
-      message === 'Address not found' || message === 'Cart is empty' || message.startsWith('Invalid')
-        ? 400
-        : 500
-    return res.status(code).json({ error: message })
+    const isClientError =
+      message === 'Address not found' ||
+      message === 'Cart is empty' ||
+      message.startsWith('Invalid') ||
+      message.startsWith('Only ') ||
+      message.endsWith('is out of stock') ||
+      message.startsWith('Insufficient stock')
+    return res.status(isClientError ? 400 : 500).json({ error: message })
   }
 }
 
