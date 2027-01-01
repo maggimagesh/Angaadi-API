@@ -9,18 +9,24 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   }
 
   try {
-    const { categoryid } = req.body
+    // Accept either { categoryid: number } or { slug: string }.
+    const { categoryid, slug } = req.body || {}
+    const productService = new ProductService()
+
+    if (typeof slug === 'string' && slug.trim()) {
+      const products = await productService.getProductsByCategorySlug(slug.trim())
+      return res.status(200).json(serializeBigInt({ products }))
+    }
 
     if (!categoryid || typeof categoryid !== 'number') {
       return res.status(400).json({ error: 'Invalid category ID' })
     }
 
-    const productService = new ProductService()
     const products = await productService.getProductsByCategoryId(categoryid)
-
-    res.status(200).json(serializeBigInt({ products }))
+    return res.status(200).json(serializeBigInt({ products }))
   } catch (error: any) {
-    res.status(500).json({ error: error.message })
+    const code = error?.message === 'Category not found' ? 404 : 500
+    return res.status(code).json({ error: error.message })
   }
 }
 
