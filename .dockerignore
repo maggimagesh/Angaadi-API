@@ -15,3 +15,5 @@ DEPLOY-WEBHOOKS.md
 Dockerfile
 .dockerignore
 fly.toml
+assets/
+supabase/

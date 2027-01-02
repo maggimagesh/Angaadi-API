@@ -208,6 +208,23 @@ model productsdata {
   @@schema("public")
 }
 
+/// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
+model site_images {
+  id         Int      @id @default(autoincrement())
+  set        String   @db.VarChar(40)
+  name       String   @db.VarChar(80)
+  path       String   @unique
+  alt        String   @default("") @db.VarChar(200)
+  mimetype   String   @db.VarChar(40)
+  width      Int
+  height     Int
+  bytes      Int
+  updated_at DateTime @default(now()) @db.Timestamp(6)
+
+  @@unique([set, name])
+  @@schema("public")
+}
+
 /// This model or at least one of its fields has comments in the database, and requires an additional setup for migrations: Read more: https://pris.ly/d/database-comments
 /// This model contains row level security and requires additional setup for migrations. Visit https://pris.ly/d/row-level-security for more info.
 model audit_log_entries {

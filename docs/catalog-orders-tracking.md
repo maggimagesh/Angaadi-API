@@ -92,15 +92,15 @@ laptops-computers, tvs-appliances, audio-headphones, home-kitchen,
 smartwatches, fashion-lifestyle, beauty-personal-care, books-media,
 sports-fitness, grocery-gourmet, gaming, baby-care, pet-supplies,
 automotive, furniture) with 13 products each (208 total). Product
-`imageurl` is seeded empty on purpose — the UI maps generated category
-art by category slug.
+`imageurl` points at our own storage; see "Pictures" below. Category ids
+match the ones in the storefront's addresses (`src/lib/categorySlugs.ts`).
 
 ```bash
 # Validate the data and print counts (no database needed):
 npm run seed:catalog:dry
 
 # Upsert into the database (idempotent, matched by slug):
-DATABASE_URL=... DIRECT_URL=... npm run seed:catalog
+DATABASE_URL=... DIRECT_URL=... NEXT_PUBLIC_SUPABASE_URL=... npm run seed:catalog
 ```
 
 `DATABASE_URL` is the pooled Supabase connection string and `DIRECT_URL`
@@ -111,5 +111,24 @@ also resets seeded products' `stock` to the seed values, so avoid running
 it against a live store with real inventory movement.
 
 Products by category: `POST /api/v1/products/by-category` accepts either
-`{ "categoryid": 3 }` or `{ "slug": "gaming" }`.
+`{ "categoryid": 3 }` or `{ "slug": "gaming" }`; `{ "slug": "all" }` returns
+every shelf. The categories' former slugs (such as `mobiles-and-tablets`)
+still work.
 `GET /api/v1/products` returns the active categories.
+
+## Pictures
+
+Every picture the storefront shows is a file in the public `site-images`
+Supabase bucket and a row in `site_images`. Sets: `daybreak`, `royal-noir`,
+`peacock` (one per theme) and `shared`.
+
+- `GET /api/v1/images` lists them; `?set=daybreak` lists one set.
+- `GET /api/v1/images/{set}/{name}` redirects to the file, so it works as an
+  `<img src>`. An extension is accepted and ignored.
+
+To change a picture, upload a file over the old one in the bucket. To add one,
+upload it and insert a `site_images` row. To give a product its own picture,
+upload it under `products/` and set the product's `imageurl` to its public URL.
+Browsers can keep an old picture for up to a day.
+
+The originals are in `assets/site-images/` with a `manifest.json`.

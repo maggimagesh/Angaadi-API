@@ -7,6 +7,8 @@
 //   npm run seed:catalog:dry   validate + print counts, no database needed
 //   npm run seed:catalog       upsert into DATABASE_URL / DIRECT_URL
 import { CATALOG_CATEGORIES, CATALOG_PRODUCTS, validateCatalog } from './catalogSeedData.ts'
+import { CATEGORY_IDS } from '../src/lib/categorySlugs.ts'
+import { categoryImageName, productImageName, siteImageUrl } from '../src/lib/siteImages.ts'
 
 const dryRun = process.argv.includes('--dry-run')
 
@@ -40,6 +42,11 @@ async function main() {
     process.exit(1)
   }
 
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) {
+    console.error('NEXT_PUBLIC_SUPABASE_URL is not set. Product pictures are addressed from it.')
+    process.exit(1)
+  }
+
   // Imported lazily so --dry-run works before `prisma generate` has run.
   const { PrismaClient } = await import('@prisma/client')
   const prisma = new PrismaClient()
@@ -54,15 +61,18 @@ async function main() {
         displayorder: category.displayorder,
         icon: category.icon,
         isactive: category.isactive,
+        imageurl: siteImageUrl(`daybreak/${categoryImageName(category.slug)}.webp`),
         updated_at: new Date(),
       }
       const row = await prisma.categories.upsert({
         where: { slug: category.slug },
         update: data,
-        create: { ...data, slug: category.slug },
+        create: { ...data, id: CATEGORY_IDS[category.slug], slug: category.slug },
       })
       categoryIdBySlug.set(category.slug, row.id)
     }
+    // Ids were given, not drawn, so move the sequence past them.
+    await prisma.$executeRaw`select setval('products_id_seq', (select max(id) from public.categories))`
     console.log(`Upserted ${CATALOG_CATEGORIES.length} categories`)
 
     for (const product of CATALOG_PRODUCTS) {
@@ -79,7 +89,7 @@ async function main() {
         ratingscount: product.ratingscount,
         stock: product.stock,
         freedelivery: product.freedelivery,
-        imageurl: product.imageurl,
+        imageurl: siteImageUrl(`daybreak/${productImageName(product)}.webp`),
         isactive: product.isactive,
         keyfeatures: product.keyfeatures,
         productdetails: product.productdetails,
