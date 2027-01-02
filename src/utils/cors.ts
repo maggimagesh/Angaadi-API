@@ -8,6 +8,10 @@ import type { NextApiRequest, NextApiResponse } from 'next';
 // gains nothing it couldn't already get by calling the API from a script.
 const SITE_ORIGIN_PATTERN = /^https:\/\/([a-z0-9-]+\.)*angaadi\.[a-z]{2,63}(\.[a-z]{2,3})?$/;
 
+// Vercel's preview builds of the storefront, so a pull request can be tried
+// against live data. Same reasoning as above.
+const PREVIEW_ORIGIN_PATTERN = /^https:\/\/angaadi-[a-z0-9-]+-maggimageshs-projects\.vercel\.app$/;
+
 // Origins that are always allowed in addition to the pattern above.
 // More can be added WITHOUT a code change through the ALLOWED_ORIGINS env var
 // in Vercel (comma separated). Entries in ALLOWED_ORIGINS are merged with this
@@ -51,7 +55,7 @@ function matchesPattern(origin: string, pattern: string): boolean {
 export function isOriginAllowed(origin: string | undefined, allowedOrigins: string[] = getAllowedOrigins()): boolean {
   if (!origin) return false;
   const normalized = normalizeOrigin(origin);
-  if (SITE_ORIGIN_PATTERN.test(normalized)) return true;
+  if (SITE_ORIGIN_PATTERN.test(normalized) || PREVIEW_ORIGIN_PATTERN.test(normalized)) return true;
   return allowedOrigins.some((pattern) => matchesPattern(normalized, pattern));
 }
 

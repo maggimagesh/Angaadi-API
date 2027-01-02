@@ -9,7 +9,7 @@ async function handler(req: NextApiRequest, res: NextApiResponse) {
   }
 
   try {
-    // Accept either { categoryid: number } or { slug: string }.
+    // Accept either { categoryid: number } or { slug: string }; slug "all" is every shelf.
     const { categoryid, slug } = req.body || {}
     const productService = new ProductService()
 

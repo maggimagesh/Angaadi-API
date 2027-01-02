@@ -2,8 +2,8 @@
 // Pure data + builder so tests can validate it without a database; the
 // actual upserts live in prisma/seedCatalog.ts.
 //
-// imageurl is intentionally empty: the UI maps generated category art by
-// category slug, so no external image URLs are seeded.
+// imageurl is intentionally empty here: prisma/seedCatalog.ts points each
+// product at its picture in our own storage (src/lib/siteImages.ts).
 
 export interface CatalogCategorySeed {
   categoryname: string

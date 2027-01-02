@@ -1,4 +1,5 @@
 import prisma from '@/lib/prisma'
+import { currentCategorySlug } from '@/lib/categorySlugs'
 
 export interface Product {
   id: number
@@ -68,8 +69,17 @@ export class ProductService {
     return products
   }
 
+  /** Every active product, shelf by shelf. */
+  async getCatalogue() {
+    return prisma.productsdata.findMany({
+      where: { isactive: true },
+      orderBy: [{ categoryid: 'asc' }, { id: 'asc' }],
+    })
+  }
+
   async getProductsByCategorySlug(slug: string) {
-    const category = await prisma.categories.findUnique({ where: { slug } })
+    if (slug === 'all') return this.getCatalogue()
+    const category = await prisma.categories.findUnique({ where: { slug: currentCategorySlug(slug) } })
     if (!category) {
       throw new Error('Category not found')
     }
