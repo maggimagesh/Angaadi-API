@@ -120,7 +120,7 @@ still work.
 
 Every picture the storefront shows is a file in the public `site-images`
 Supabase bucket and a row in `site_images`. Sets: `daybreak`, `royal-noir`,
-`liquid-glass` (one per theme) and `shared`.
+`peacock` (one per theme) and `shared`.
 
 - `GET /api/v1/images` lists them; `?set=daybreak` lists one set.
 - `GET /api/v1/images/{set}/{name}` redirects to the file, so it works as an
